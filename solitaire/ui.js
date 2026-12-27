@@ -83,11 +83,7 @@
   function positions(name) {
     const pile = state.piles[name];
     const { x, y } = pileOrigin(name);
-    const { w, h, bottom, compact } = layout; // compact cards have a larger index to keep in view
-    if (name === 'waste' && state.drawCount === 3) {
-      const first = Math.max(0, pile.length - 3);
-      return pile.map((_, i) => ({ x: x + Math.max(0, i - first) * w * (compact ? 0.44 : 0.32), y }));
-    }
+    const { h, bottom, compact } = layout; // compact cards have a larger index to keep in view
     if (name[0] !== 't') return pile.map(() => ({ x, y }));
     const offsets = pile.map((_, i) => (i === 0 ? 0 : pile[i - 1].up ? h * (compact ? 0.32 : 0.25) : h * 0.1));
     const total = offsets.reduce((a, b) => a + b, 0);
@@ -217,9 +213,9 @@
     step();
   }
 
-  function deal(drawCount) {
+  function deal() {
     stopCascade?.();
-    state = K.newGame(drawCount);
+    state = K.newGame();
     history = [];
     seconds = 0;
     selected = null;
@@ -489,15 +485,14 @@
     $('dialog-title').textContent = won ? 'You won!' : 'New game';
     $('dialog-text').textContent = won
       ? `Finished in ${$('time').textContent} with ${state.moves} moves. Play again?`
-      : state.moves ? 'This ends the game you are playing.' : 'Choose how many cards to turn from the stock.';
+      : state.moves ? 'This ends the game you are playing.' : 'Shuffle and deal again?';
     $('dialog-close').textContent = won ? 'Close' : 'Keep playing';
     dialog.returnValue = '';
     dialog.showModal();
   }
 
   $('dialog').addEventListener('close', () => {
-    const drawCount = Number($('dialog').returnValue);
-    if (drawCount) deal(drawCount);
+    if ($('dialog').returnValue === 'deal') deal();
   });
   $('new').addEventListener('click', () => {
     if (finishing) return;
@@ -514,5 +509,5 @@
 
   measure();
   if (load()) render();
-  else deal(1);
+  else deal();
 }

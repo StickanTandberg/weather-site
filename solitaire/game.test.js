@@ -68,6 +68,26 @@ test('draws one or three, and recycles the waste in the same order', () => {
   }
 });
 
+test('only the top waste card is playable, then the one beneath it', () => {
+  const s = table({
+    stock: [card(S, 13, false), card(D, 9, false), card(C, 5, false)], // clubs 5 turns first
+    t0: [card(S, 10)],
+  });
+  K.draw(s);
+  assert.deepEqual(s.piles.waste, [card(C, 5), card(D, 9), card(S, 13)]);
+  assert.ok(!K.canMove(s, 'waste', 1, 't0'));
+  assert.ok(K.move(s, 'waste', 2, 't1'));
+  assert.ok(K.move(s, 'waste', 1, 't0'));
+  assert.equal(s.piles.waste.length, 1);
+});
+
+test('a short stock turns whatever is left', () => {
+  const s = table({ stock: [card(S, 1, false), card(S, 2, false)] });
+  K.draw(s);
+  assert.equal(s.piles.waste.length, 2);
+  assert.equal(s.piles.stock.length, 0);
+});
+
 test('finishing plays every card up and wins', () => {
   const piles = {};
   [S, H, C, D].forEach((suit, i) => {

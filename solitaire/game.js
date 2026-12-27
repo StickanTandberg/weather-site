@@ -22,8 +22,8 @@ const Klondike = (() => {
     return ids.map((id) => ({ id, up: false }));
   }
 
-  /** drawCount is 1 or 3. */
-  function newGame(drawCount = 1, random = Math.random) {
+  /** drawCount is how many cards each turn of the stock takes: 3, or 1 in older saved games. */
+  function newGame(drawCount = 3, random = Math.random) {
     const deck = shuffledDeck(random);
     const piles = Object.fromEntries(PILES.map((name) => [name, []]));
     TABLEAU.forEach((name, i) => {
