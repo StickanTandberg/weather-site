@@ -8,5 +8,7 @@
 - `game.js`: the rules, with no DOM code
 - `cards.js`: the card faces, drawn as SVG
 - `ui.js`, `style.css`: the table, input and animation
+- `portraits.js`: optional photo heads for the jack, queen and king. It is kept out of
+  git because this repository is public; without it the drawn court cards are used
 
 Run the rule tests with `node --test solitaire/game.test.js`.

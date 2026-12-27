@@ -442,7 +442,13 @@
       item.bitmap = document.createElement('canvas');
       item.bitmap.width = w * scale;
       item.bitmap.height = h * scale;
-      item.bitmap.getContext('2d').drawImage(image, 0, 0, w * scale, h * scale);
+      const paint = () => item.bitmap.getContext('2d').drawImage(image, 0, 0, w * scale, h * scale);
+      paint();
+      // Safari can skip photos inside an SVG the first time it is drawn.
+      if (image.src.includes('data%3Aimage')) {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        paint();
+      }
       item.vx = (Math.random() < 0.7 ? -1 : 1) * (2 + Math.random() * 5);
       item.vy = -Math.random() * 6;
     }));
