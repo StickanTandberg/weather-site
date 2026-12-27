@@ -16,6 +16,7 @@
     </dl>
     <div class="actions">
       <button id="finish" type="button" hidden>Finish</button>
+      <button id="reshuffle" type="button">Reshuffle</button>
       <button id="undo" type="button">Undo</button>
       <button id="new" type="button">New game</button>
     </div>
@@ -32,7 +33,28 @@
     </form>
   </dialog>
 
+  <dialog id="joker" aria-labelledby="joker-title">
+    <form method="dialog">
+      <div id="joker-card"></div>
+      <h2 id="joker-title"></h2>
+      <p id="joker-text"></p>
+      <button value="yes" id="joker-yes"></button>
+      <button value="" class="quiet" id="joker-no"></button>
+    </form>
+  </dialog>
+
+  <dialog id="cheer" aria-labelledby="cheer-title">
+    <form method="dialog">
+      <h2 id="cheer-title"></h2>
+      <p>Here is a fun random trivia to celebrate:</p>
+      <p id="trivia"></p>
+      <button value="">Keep playing</button>
+    </form>
+  </dialog>
+
   <script src="game.js"></script>
+  <script src="solver.js"></script>
+  <script src="trivia.js"></script>
   <!-- Optional and not in git: without it the court cards use drawn faces. -->
   <script src="portraits.js"></script>
   <script src="cards.js"></script>

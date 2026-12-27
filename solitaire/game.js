@@ -13,25 +13,26 @@ const Klondike = (() => {
   const isRed = (card) => suitOf(card) % 2 === 1;
   const top = (pile) => pile[pile.length - 1];
 
-  function shuffledDeck(random) {
-    const ids = Array.from({ length: 52 }, (_, i) => i);
-    for (let i = 51; i > 0; i--) {
+  /** A shuffled copy of the cards, all face down. */
+  function shuffled(cards, random) {
+    const result = cards.map(({ id }) => ({ id, up: false }));
+    for (let i = result.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
+      [result[i], result[j]] = [result[j], result[i]];
     }
-    return ids.map((id) => ({ id, up: false }));
+    return result;
   }
 
   /** drawCount is how many cards each turn of the stock takes: 3, or 1 in older saved games. */
   function newGame(drawCount = 3, random = Math.random) {
-    const deck = shuffledDeck(random);
+    const deck = shuffled(Array.from({ length: 52 }, (_, id) => ({ id })), random);
     const piles = Object.fromEntries(PILES.map((name) => [name, []]));
     TABLEAU.forEach((name, i) => {
       piles[name] = deck.splice(0, i + 1);
       top(piles[name]).up = true;
     });
     piles.stock = deck;
-    return { piles, drawCount, moves: 0 };
+    return { piles, drawCount, moves: 0, reshuffled: false };
   }
 
   const stacksOnTableau = (card, onto) =>
@@ -90,6 +91,29 @@ const Klondike = (() => {
     return true;
   }
 
+  const canReshuffle = (state) =>
+    !state.reshuffled && state.piles.stock.length + state.piles.waste.length > 1;
+
+  /**
+   * A copy of the game with stock and waste shuffled together into a new stock. With withHidden,
+   * the face-down tableau cards are shuffled in as well. Allowed once per game.
+   */
+  function reshuffle(state, withHidden = false, random = Math.random) {
+    if (!canReshuffle(state)) return null;
+    const { stock, waste } = state.piles;
+    const hidden = withHidden ? TABLEAU.flatMap((name) => state.piles[name].filter((c) => !c.up)) : [];
+    const pool = shuffled([...stock, ...waste, ...hidden], random);
+    const piles = Object.fromEntries(PILES.map((name) => [
+      name,
+      state.piles[name].map((card) => (withHidden && !card.up && name !== 'stock' ? pool.pop() : { ...card })),
+    ]));
+    piles.stock = pool;
+    piles.waste = [];
+    return { ...state, piles, moves: state.moves + 1, reshuffled: true };
+  }
+
+  const cardsHome = (state) => FOUNDATIONS.reduce((sum, name) => sum + state.piles[name].length, 0);
+
   /** The foundation that would take this card, or undefined. */
   const foundationFor = (state, from, index) =>
     FOUNDATIONS.find((to) => canMove(state, from, index, to));
@@ -116,6 +140,7 @@ const Klondike = (() => {
   const serialize = (state) => ({
     drawCount: state.drawCount,
     moves: state.moves,
+    reshuffled: state.reshuffled,
     piles: Object.fromEntries(
       PILES.map((name) => [name, state.piles[name].map((c) => c.id * 2 + (c.up ? 1 : 0))])
     ),
@@ -135,7 +160,8 @@ const Klondike = (() => {
         ids.length === 52 && new Set(ids).size === 52 &&
         ids.every((id) => Number.isInteger(id) && id >= 0 && id < 52);
       if (!complete) return null;
-      return { piles, drawCount: data.drawCount === 3 ? 3 : 1, moves: Number(data.moves) || 0 };
+      return { piles, drawCount: data.drawCount === 3 ? 3 : 1, moves: Number(data.moves) || 0,
+        reshuffled: data.reshuffled === true };
     } catch {
       return null;
     }
@@ -144,6 +170,7 @@ const Klondike = (() => {
   return {
     FOUNDATIONS, TABLEAU, PILES, suitOf, rankOf, isRed, newGame, canPickUp, canMove, move,
     draw, foundationFor, isWon, canFinish, finishStep, serialize, deserialize,
+    canReshuffle, reshuffle, cardsHome,
   };
 })();
 

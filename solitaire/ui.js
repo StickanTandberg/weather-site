@@ -2,6 +2,8 @@
 {
   const K = Klondike;
   const SAVE_KEY = 'solitaire-game';
+  const TRIVIA_KEY = 'solitaire-trivia-seen';
+  const playerName = typeof PLAYER_NAME === 'undefined' ? '' : PLAYER_NAME; // from portraits.js
   const DOUBLE_CLICK_MS = 400;
   const DRAG_THRESHOLD = 5;
   const $ = (id) => document.getElementById(id);
@@ -17,6 +19,7 @@
   let layout;
   let finishing = false;
   let stopCascade = null;
+  let cheered = 0; // how many fives of cards sent home have been celebrated
 
   /* ---------- Elements ---------- */
 
@@ -133,9 +136,13 @@
     }
     $('moves').textContent = state.moves;
     $('undo').disabled = !history.length || finishing || K.isWon(state);
+    $('reshuffle').disabled = locked() || !K.canReshuffle(state);
+    $('reshuffle').title = state.reshuffled ? 'Already used in this game' : '';
     $('finish').hidden = finishing || !K.canFinish(state);
     showTime();
   }
+
+  const dialogOpen = () => document.querySelector('dialog[open]') !== null;
 
   /* ---------- Clock and saving ---------- */
 
@@ -144,7 +151,7 @@
   }
 
   setInterval(() => {
-    if (document.hidden || $('dialog').open || !state.moves || K.isWon(state)) return;
+    if (document.hidden || dialogOpen() || !state.moves || K.isWon(state)) return;
     seconds++;
     showTime();
   }, 1000);
@@ -161,6 +168,7 @@
       const saved = K.deserialize(data);
       if (!saved || K.isWon(saved)) return false;
       state = saved;
+      cheered = fives();
       seconds = Math.max(0, Math.floor(Number(data.seconds) || 0));
       return true;
     } catch {
@@ -183,7 +191,35 @@
     }
     render();
     if (changed && K.isWon(state)) win();
+    else if (changed) celebrate();
     return changed;
+  }
+
+  /* Every fifth card sent home earns some trivia. Undoing and replaying doesn't earn it twice. */
+  const fives = () => Math.floor(K.cardsHome(state) / 5);
+
+  function celebrate() {
+    if (fives() <= cheered) return;
+    cheered = fives();
+    const show = () => {
+      if (locked() || !cheered) return; // finished, or a new game was dealt
+      if (drag || dialogOpen()) return void setTimeout(show, 300);
+      $('cheer-title').textContent = `Good job${playerName ? ` ${playerName}` : ''}!`;
+      $('trivia').textContent = nextTrivia();
+      $('cheer').showModal();
+    };
+    setTimeout(show, 400);
+  }
+
+  /** A random fact, going through all of them before any comes back. */
+  function nextTrivia() {
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem(TRIVIA_KEY)) || []; } catch { /* start over */ }
+    let fresh = TRIVIA.filter((fact) => !seen.includes(fact));
+    if (!fresh.length) [seen, fresh] = [[], TRIVIA];
+    const fact = fresh[Math.floor(Math.random() * fresh.length)];
+    try { localStorage.setItem(TRIVIA_KEY, JSON.stringify([...seen, fact])); } catch { /* fine */ }
+    return fact;
   }
 
   const locked = () => finishing || K.isWon(state);
@@ -215,8 +251,9 @@
 
   function deal() {
     stopCascade?.();
-    state = K.newGame();
+    state = Solver.winnableGame();
     history = [];
+    cheered = 0;
     seconds = 0;
     selected = null;
     finishing = false;
@@ -368,7 +405,7 @@
   }
 
   document.addEventListener('keydown', (event) => {
-    if ($('dialog').open || drag) return;
+    if (dialogOpen() || drag) return;
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
       event.preventDefault();
       return undo();
@@ -505,6 +542,55 @@
     stopCascade?.();
     openDialog(false);
   });
+  /** Shows the joker with a question. Resolves to true if the answer is yes. */
+  function askJoker({ title, text, yes, no, warning = false }) {
+    const dialog = $('joker');
+    $('joker-card').innerHTML ||= CardArt.joker();
+    $('joker-title').textContent = title;
+    $('joker-text').textContent = text;
+    $('joker-yes').textContent = yes;
+    $('joker-yes').hidden = !yes;
+    $('joker-no').textContent = no;
+    dialog.classList.toggle('warning', warning);
+    dialog.returnValue = '';
+    dialog.showModal();
+    return new Promise((resolve) => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
+    });
+  }
+
+  $('reshuffle').addEventListener('click', async () => {
+    if (locked() || !K.canReshuffle(state)) return;
+    const sure = await askJoker({
+      title: 'Reshuffle the deck?',
+      text: 'Warning: you can only do this once per game, and it cannot be undone.',
+      yes: 'Yes, reshuffle', no: 'Cancel', warning: true,
+    });
+    if (!sure) return;
+    const paid = await askJoker({
+      title: 'There is a price to pay',
+      text: 'The Joker does not work for free. To reshuffle, you must kiss your husband.',
+      yes: 'Kiss paid, reshuffle!', no: 'Never mind',
+    });
+    if (!paid) return;
+
+    let next = null;
+    for (let attempt = 0; attempt < 40 && !next; attempt++) next = Solver.winnableReshuffle(state, attempt);
+    if (!next) {
+      await askJoker({
+        title: 'Even the Joker is stuck',
+        text: 'No winning order turned up from here, so your reshuffle has not been used. Undo a few moves and try again, or deal a new game. You can keep the kiss.',
+        no: 'Back to the game',
+      });
+      return;
+    }
+    state = next;
+    history = [];
+    selected = null;
+    save();
+    render();
+  });
+
   $('undo').addEventListener('click', undo);
   $('finish').addEventListener('click', finish);
 

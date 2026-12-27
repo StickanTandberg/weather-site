@@ -1,7 +1,7 @@
 /* Draws the playing cards as standalone SVG strings. */
 const CardArt = (() => {
   const W = 250, H = 350;
-  const RED = '#c4182b', BLACK = '#17171a', BLUE = '#21408f', GOLD = '#f0b429', SKIN = '#fbe6cf';
+  const RED = '#c4182b', BLACK = '#17171a', BLUE = '#21408f', GOLD = '#f0b429', SKIN = '#fbe6cf', WHITE_BAND = '#fffdf6';
   const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   const RANK_NAMES = ['', 'Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
   const SUIT_NAMES = ['spades', 'hearts', 'clubs', 'diamonds'];
@@ -208,6 +208,37 @@ const CardArt = (() => {
     );
   }
 
+  /** The joker is not dealt; it appears when asking for a reshuffle. Its face is drawn in 480 x 640. */
+  function joker() {
+    const bell = (x, y) =>
+      `<circle cx="${x}" cy="${y}" r="26" fill="${GOLD}"/><path fill="none" d="M${x - 25} ${y + 4}H${x + 25}M${x} ${y + 6}V${y + 24}"/>`;
+    const head = portraits.joker
+      ? `<image href="${portraits.joker}" width="480" height="640"/>`
+      : `<g stroke="${BLACK}" stroke-width="6"><path fill="${SKIN}" d="M60 40H440V400C440 540 340 640 250 640S60 540 60 400Z"/>` +
+        `<path fill="none" d="M110 230Q150 190 190 230M310 230Q350 190 390 230M250 250L225 350H265M140 440Q250 560 360 440"/></g>`;
+    const collar = (t) => [250 + t * 240, 585 - t * t * 75];
+    const ruff = Array.from({ length: 9 }, (_, i) => {
+      const [x1, y1] = collar((i - 4.5) / 4.5), [x2, y2] = collar((i - 3.5) / 4.5);
+      const t = (i - 4) / 4;
+      return `<path fill="${[RED, GOLD, BLUE][i % 3]}" d="M${x1} ${y1}L${250 + t * 300} ${770 - Math.abs(t) * 110}L${x2} ${y2}Z"/>` +
+        `<circle cx="${250 + t * 300}" cy="${770 - Math.abs(t) * 110}" r="13" fill="${GOLD}"/>`;
+    }).join('') + `<path fill="${WHITE_BAND}" d="M4 500Q250 650 496 500L500 530Q250 690 0 530Z"/>`;
+    const label =
+      `<g fill="${RED}" font-size="25">${[...'JOKER'].map((c, i) => `<text x="21" y="${36 + i * 24}" text-anchor="middle">${c}</text>`).join('')}</g>`;
+    return (
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="The Joker">` +
+      `<rect x="1" y="1" width="248" height="348" rx="15" fill="#fffefa" stroke="#a9a59a" stroke-width="2"/>` +
+      `<g transform="translate(69 112) scale(.23)">${head}` +
+      `<g stroke="${BLACK}" stroke-width="6" stroke-linejoin="round">${ruff}` +
+      `<path fill="${BLUE}" d="M40 140C20 -40 -60 -70 -110 60C-150 -140 -20 -260 170 -130L200 -20Z"/>` +
+      `<path fill="${RED}" d="M464 140C484 -40 560 -70 590 60C640 -140 520 -260 330 -130L300 -20Z"/>` +
+      `<path fill="${GOLD}" d="M120 70C130 -120 190 -210 250 -330C310 -210 370 -120 380 70Q250 -10 120 70Z"/>` +
+      `<path fill="${WHITE_BAND}" d="M36 150Q250 -70 468 150L462 96Q250 -120 42 96Z"/>` +
+      `${bell(-110, 76)}${bell(590, 76)}${bell(250, -330)}</g></g>` +
+      `<g font-family="Georgia,'Times New Roman',serif" font-weight="700">${label}<g transform="rotate(180 125 175)">${label}</g></g></svg>`
+    );
+  }
+
   const name = (suit, rank) => `${RANK_NAMES[rank]} of ${SUIT_NAMES[suit]}`;
-  return { face, name, RATIO: H / W };
+  return { face, joker, name, RATIO: H / W };
 })();
