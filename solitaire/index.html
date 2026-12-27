@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solitaire</title>
+  <meta name="claude:search" content="Classic Klondike solitaire, also known as patience, played in the browser. Drag, tap or use the keyboard to build four suits from ace to king. Traditional playing cards on a green felt table, with undo and a choice of turning one or three cards.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Solitaire</h1>
+    <dl>
+      <div><dt>Time</dt><dd id="time">0:00</dd></div>
+      <div><dt>Moves</dt><dd id="moves">0</dd></div>
+    </dl>
+    <div class="actions">
+      <button id="finish" type="button" hidden>Finish</button>
+      <button id="undo" type="button">Undo</button>
+      <button id="new" type="button">New game</button>
+    </div>
+  </header>
+
+  <main id="board" aria-label="Card table"></main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form method="dialog">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-text"></p>
+      <button value="1">Deal, turn one card</button>
+      <button value="3">Deal, turn three cards</button>
+      <button value="" class="quiet" id="dialog-close"></button>
+    </form>
+  </dialog>
+
+  <script src="game.js"></script>
+  <script src="cards.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>
